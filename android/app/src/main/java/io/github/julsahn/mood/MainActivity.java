@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
                     startActivity(new Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS)
                             .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()));
                 } catch (ActivityNotFoundException | SecurityException e) {
-                    startActivity(new Intent(HealthConnectManager.ACTION_HEALTH_HOME_SETTINGS));
+                    startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));
                 }
             });
         }
