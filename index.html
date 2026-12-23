@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main>
@@ -75,8 +75,15 @@
 
   <section id="view-settings" hidden>
     <h1>설정</h1>
+    <div id="health" hidden>
+      <h2>삼성헬스 연동</h2>
+      <p>앱을 열 때마다 최근 30일의 혈압과 수면을 Health Connect에서 가져옵니다. 직접 입력하거나 고친 기록은 바꾸지 않습니다.</p>
+      <p id="health-status" class="muted"></p>
+      <button type="button" id="health-sync" class="primary wide">혈압·수면 가져오기</button>
+      <button type="button" id="health-permissions" class="secondary wide">연동 권한 관리</button>
+    </div>
     <h2>백업</h2>
-    <p>기록은 이 휴대폰에만 있습니다. 휴대폰을 잃어버리거나 브라우저 데이터를 지우면 백업 파일로만 되살릴 수 있습니다.</p>
+    <p>기록은 이 휴대폰에만 있습니다. 휴대폰을 잃어버리거나 브라우저나 앱의 데이터를 지우면 백업 파일로만 되살릴 수 있습니다.</p>
     <p id="backup-status" class="muted"></p>
     <button type="button" id="export" class="primary wide">백업 파일 내보내기</button>
     <button type="button" id="import" class="secondary wide">백업 파일 가져오기</button>
@@ -105,6 +112,6 @@
     <button type="button" class="danger" id="confirm-yes">삭제</button>
   </div>
 </dialog>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

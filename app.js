@@ -1,9 +1,10 @@
-import * as db from './db.js?v=3';
-import { MIN_COUNT, mean, inRange, daily, byTimeOfDay, bySleep, byMood } from './analysis.js?v=3';
-import { chart } from './chart.js?v=3';
+import * as db from './db.js?v=4';
+import { MIN_COUNT, mean, inRange, daily, byTimeOfDay, bySleep, byMood } from './analysis.js?v=4';
+import { chart } from './chart.js?v=4';
 import {
   DEFAULT_SYMPTOMS, SYMPTOM_GROUPS, MOODS, BODIES, MOOD_WORDS, wordFor, addNewDefaults, validate, makeBackup, parseBackup, newerOnly,
-} from './model.js?v=3';
+} from './model.js?v=4';
+import { native, readHealth, saveFile, toImport } from './health.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const FACES = ['😣', '🙁', '😐', '🙂', '😄'];
@@ -217,6 +218,7 @@ async function confirmDelete() {
     await db.deleteRecord(deleteId);
   } catch (e) { toast(`삭제하지 못했습니다. (${e?.message ?? e})`); return; }
   records = records.filter((r) => r.id !== deleteId);
+  if (deleteId.startsWith('hc-')) await db.setSetting('healthDeleted', [...((await db.getSetting('healthDeleted')) ?? []), deleteId]);
   if (editing?.id === deleteId) fillForm(null);
   renderList();
   toast('삭제했습니다.');
@@ -321,7 +323,12 @@ async function exportBackup() {
   const name = `mood-backup-${nowLocal().slice(0, 10)}.json`;
   const file = new File([makeBackup(records, symptoms)], name, { type: 'application/json' });
   let shared = false;
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+  if (native) {
+    const { ok } = await saveFile(name, await file.text());
+    if (!ok) { toast('백업 파일을 저장하지 않았습니다.'); return; }
+    shared = true;
+  }
+  if (!shared && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); shared = true; } catch (e) {
       if (e.name === 'AbortError') return;
     }
@@ -353,6 +360,47 @@ async function importBackup(event) {
   } catch (e) {
     toast(`가져오지 못했습니다. ${e.message}`);
   }
+}
+
+// ---- 삼성헬스 연동 (안드로이드 앱) ----
+const HEALTH_ERRORS = {
+  permission: '권한이 없습니다. 연동 권한 관리에서 혈압과 수면을 허용해 주세요.',
+  unavailable: '이 휴대폰에서는 Health Connect를 쓸 수 없습니다.',
+};
+let syncing = false;
+
+async function syncHealth(askPermission) {
+  if (syncing) return;
+  syncing = true;
+  try {
+    const data = await readHealth(askPermission);
+    if (data.error) {
+      if (askPermission) $('health-status').textContent = HEALTH_ERRORS[data.error] ?? `가져오지 못했습니다. (${data.error})`;
+      return;
+    }
+    const fresh = toImport(data, records, (await db.getSetting('healthDeleted')) ?? []);
+    if (fresh.length) {
+      await db.putRecords(fresh);
+      const ids = new Set(fresh.map((r) => r.id));
+      records = [...records.filter((r) => !ids.has(r.id)), ...fresh];
+      if (!$('view-list').hidden) renderList();
+      if (!$('view-stats').hidden) renderStats();
+      toast(`혈압·수면 기록 ${fresh.length}개를 가져왔습니다.`);
+    }
+    const missing = [!data.bpGranted && '혈압', !data.sleepGranted && '수면'].filter(Boolean);
+    $('health-status').textContent = `${nowLocal().slice(5).replace('T', ' ')} 확인 · 최근 30일 혈압 ${data.bp.length}건, 수면 ${data.sleep.length}건${
+      missing.length ? ` · ${missing.join(', ')} 권한 없음` : ''}`;
+  } catch (e) {
+    $('health-status').textContent = `가져오지 못했습니다. (${e?.message ?? e})`;
+  } finally { syncing = false; }
+}
+
+if (native) {
+  $('health').hidden = false;
+  $('health-status').textContent = '아직 가져오지 않았습니다.';
+  $('health-sync').addEventListener('click', () => syncHealth(true));
+  $('health-permissions').addEventListener('click', () => native.openPermissions());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncHealth(false); });
 }
 
 // ---- 시작 ----
@@ -395,4 +443,5 @@ try {
 }
 fillForm(null);
 show('entry');
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+if (native) syncHealth(false);
+else navigator.serviceWorker?.register('sw.js').catch(() => {});

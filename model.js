@@ -67,8 +67,8 @@ export function parseBackup(text) {
     const ok = r && typeof r.id === 'string' && r.id && Number.isFinite(r.updatedAt);
     const problem = ok ? validate(r) : '기록 형식이 올바르지 않습니다.';
     if (problem) throw new Error(`${i + 1}번째 기록: ${problem}`);
-    const { id, at, mood, body, bp, sleep, symptoms, moodWords = [], memo, updatedAt } = r;
-    return { id, at, mood, body, bp: bp.map(({ sys, dia, pulse }) => ({ sys, dia, pulse })), sleep, symptoms, moodWords, memo, updatedAt };
+    const { id, at, mood, body, bp, sleep, symptoms, moodWords = [], memo, updatedAt, source } = r;
+    return { id, at, mood, body, bp: bp.map(({ sys, dia, pulse }) => ({ sys, dia, pulse })), sleep, symptoms, moodWords, memo, updatedAt, ...(source === 'health' && { source }) };
   });
   const symptoms = Array.isArray(data.symptoms) ? data.symptoms.filter((s) => typeof s === 'string' && s) : [];
   return { records, symptoms };

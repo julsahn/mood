@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+// 서명 키는 저장소에 넣지 않는다. 같은 키로 서명해야 기록을 지우지 않고 업데이트할 수 있다.
+def keystore = System.getenv('MOOD_KEYSTORE')
+
+android {
+    namespace 'io.github.julsahn.mood'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.julsahn.mood'
+        minSdk 34
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('MOOD_KEYSTORE_PASSWORD')
+                keyAlias 'mood'
+                keyPassword System.getenv('MOOD_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { if (keystore) signingConfig signingConfigs.release }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// 화면은 저장소 맨 위의 웹앱 파일을 그대로 쓴다.
+def webAssets = layout.buildDirectory.dir('web')
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootDir.parentFile) { include '*.html', '*.js', '*.css', '*.png', '*.webmanifest'; exclude 'sw.js' }
+    into webAssets
+}
+android.sourceSets.main.assets.srcDir(webAssets)
+tasks.named('preBuild') { dependsOn copyWeb }

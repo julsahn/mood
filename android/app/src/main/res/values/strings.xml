@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">기분 기록</string>
+    <string name="privacy_title">개인정보 안내</string>
+    <string name="privacy_text">혈압과 수면을 읽어 기분 기록과 함께 보여줍니다.\n\n읽은 값은 이 휴대폰의 앱 안에만 저장합니다. 앱에는 인터넷 권한이 없어 기록을 외부로 보내지 않습니다.\n\n권한은 Health Connect 설정에서 언제든지 끌 수 있습니다. 앱을 지우면 앱에 저장된 기록도 함께 지워집니다.</string>
+</resources>
