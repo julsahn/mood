@@ -1,7 +1,7 @@
 // 연결되면 최신 파일을 쓰고, 오프라인이면 저장해 둔 파일로 연다.
 // 파일을 고치면 CACHE와 index.html, app.js, 아래 목록의 ?v= 숫자를 함께 올린다. 새 파일과 예전 파일이 섞이는 것을 막는다.
-const CACHE = 'mood-v4';
-const FILES = ['./', 'style.css?v=4', 'app.js?v=4', 'db.js?v=4', 'model.js?v=4', 'analysis.js?v=4', 'chart.js?v=4', 'health.js?v=4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'mood-v6';
+const FILES = ['./', 'style.css?v=6', 'app.js?v=6', 'db.js?v=6', 'model.js?v=6', 'analysis.js?v=6', 'chart.js?v=6', 'health.js?v=6', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

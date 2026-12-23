@@ -63,6 +63,13 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** 증상 고르기 같은 창이 열려 있으면 그 창만 닫는다. */
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("(() => { const d = document.querySelector('dialog[open]'); d?.close(); return Boolean(d); })()",
+                closed -> { if (!"true".equals(closed)) moveTaskToBack(true); });
+    }
+
     private void result(String name, JSONObject value) {
         if (isDestroyed()) return;
         web.evaluateJavascript("moodNativeResult(" + JSONObject.quote(name) + "," + value + ")", null);

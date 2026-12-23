@@ -1,5 +1,5 @@
 // 안드로이드 앱에서만 동작한다. 앱이 Health Connect에서 읽어 준 원본을 이 앱의 기록으로 바꾼다.
-import { validate } from './model.js?v=4';
+import { validate } from './model.js?v=6';
 
 export const native = globalThis.MoodNative ?? null;
 
