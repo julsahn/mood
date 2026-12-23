@@ -1,9 +1,10 @@
 // 연결되면 최신 파일을 쓰고, 오프라인이면 저장해 둔 파일로 연다.
-const CACHE = 'mood-v2';
-const FILES = ['./', 'style.css', 'app.js', 'db.js', 'model.js', 'analysis.js', 'chart.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// 파일을 고치면 CACHE와 index.html, app.js, 아래 목록의 ?v= 숫자를 함께 올린다. 새 파일과 예전 파일이 섞이는 것을 막는다.
+const CACHE = 'mood-v3';
+const FILES = ['./', 'style.css?v=3', 'app.js?v=3', 'db.js?v=3', 'model.js?v=3', 'analysis.js?v=3', 'chart.js?v=3', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
@@ -12,7 +13,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
-  e.respondWith(fetch(e.request).then((res) => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((res) => {
     if (res.ok) {
       const copy = res.clone();
       e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));

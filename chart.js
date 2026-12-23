@@ -1,6 +1,6 @@
 // 작은 SVG 그래프. 손가락이나 방향키로 날짜를 짚으면 그날 값을 보여준다.
 const NS = 'http://www.w3.org/2000/svg';
-const W = 343, H = 190, L = 30, R = 34, T = 10, B = 24;
+const W = 343, H = 190, R = 34, T = 10, B = 24;
 
 function svg(tag, attrs, text) {
   const node = document.createElementNS(NS, tag);
@@ -12,7 +12,7 @@ function svg(tag, attrs, text) {
 const short = (day) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`;
 
 // series: [{ key, name, className, format }], refs: 참고선 값
-export function chart({ rows, series, min, max, ticks, refs = [], bars = false, label }) {
+export function chart({ rows, series, min, max, ticks, refs = [], bars = false, label, tickText = String, left: L = 30 }) {
   const step = (W - L - R) / rows.length;
   const x = (i) => L + step * (i + 0.5);
   const y = (v) => T + (H - T - B) * (1 - (v - min) / (max - min));
@@ -20,7 +20,7 @@ export function chart({ rows, series, min, max, ticks, refs = [], bars = false, 
 
   for (const t of ticks) {
     root.append(svg('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), class: 'grid' }),
-      svg('text', { x: L - 6, y: y(t) + 4, 'text-anchor': 'end' }, t));
+      svg('text', { x: L - 6, y: y(t) + 4, 'text-anchor': 'end' }, tickText(t)));
   }
   for (const v of refs) {
     root.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'ref' }),

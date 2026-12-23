@@ -57,5 +57,5 @@ export function bySleep(rows) {
 
 export function byMood(rows) {
   const pick = (min, max) => rows.filter((d) => d.sys !== null && d.mood !== null && d.mood >= min && d.mood < max);
-  return compare([['나쁨 (2.5 미만)', pick(0, 2.5)], ['보통 (2.5~3.5 미만)', pick(2.5, 3.5)], ['좋음 (3.5 이상)', pick(3.5, 6)]]);
+  return compare([['힘들거나 별로인 날', pick(0, 2.5)], ['보통인 날', pick(2.5, 3.5)], ['좋은 날', pick(3.5, 6)]]);
 }

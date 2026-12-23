@@ -10,33 +10,48 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main>
   <section id="view-entry">
     <h1 id="entry-title">지금 기록하기</h1>
     <form id="entry" novalidate>
-      <label class="field">기록 시각
-        <input type="datetime-local" id="at" required>
-      </label>
-      <fieldset><legend>기분</legend><div class="scale" id="mood"></div></fieldset>
-      <fieldset><legend>몸 상태</legend><div class="scale" id="body"></div></fieldset>
-      <fieldset>
-        <legend>혈압</legend>
-        <div class="bp-head"><span>수축기</span><span>이완기</span><span>맥박</span></div>
-        <div id="bp-rows"></div>
-        <button type="button" class="link" id="bp-add">측정값 추가</button>
+      <details id="when" class="when">
+        <summary><span>🕒 <b id="at-text"></b></span><span class="hint">바꾸기</span></summary>
+        <input type="datetime-local" id="at" aria-label="기록 시각" required>
+      </details>
+      <fieldset class="box"><legend>지금 기분이 어때요?</legend>
+        <div class="scale" id="mood"></div>
+        <p class="sub" id="words-title">어떤 기분인가요? 여러 개 골라도 돼요.</p>
+        <div class="chips" id="mood-words" role="group" aria-labelledby="words-title"></div>
       </fieldset>
-      <fieldset><legend>증상</legend><div class="chips" id="symptoms"></div></fieldset>
-      <label class="field">수면 시간 (하루 한 번)
-        <input id="sleep" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 7.5">
-      </label>
-      <label class="field">메모
-        <textarea id="memo" rows="3" maxlength="2000"></textarea>
-      </label>
+      <fieldset class="box"><legend>몸 상태는요?</legend><div class="scale" id="body"></div>
+        <details id="symptom-box">
+          <summary><span id="symptom-summary"></span></summary>
+          <div id="symptoms"></div>
+        </details>
+      </fieldset>
+      <fieldset class="box">
+        <legend>혈압을 쟀나요?</legend>
+        <div class="bp-head"><span>수축기 (위)</span><span>이완기 (아래)</span><span>맥박</span></div>
+        <div id="bp-rows"></div>
+        <button type="button" class="link" id="bp-add">+ 한 번 더 쟀어요</button>
+      </fieldset>
+      <fieldset class="box"><legend>얼마나 잤나요?</legend>
+        <div class="stepper">
+          <button type="button" class="secondary" data-step="-0.5" aria-label="30분 줄이기">−</button>
+          <input id="sleep" type="text" inputmode="decimal" autocomplete="off" placeholder="-" aria-label="수면 시간">
+          <span>시간</span>
+          <button type="button" class="secondary" data-step="0.5" aria-label="30분 늘리기">+</button>
+        </div>
+        <p class="sub">하루에 한 번만 적으면 돼요.</p>
+      </fieldset>
+      <fieldset class="box"><legend>남기고 싶은 말</legend>
+        <textarea id="memo" rows="2" maxlength="2000" aria-label="메모" placeholder="오늘 있었던 일, 먹은 약 등"></textarea>
+      </fieldset>
       <p id="entry-error" class="error" role="alert"></p>
-      <div class="actions">
+      <div class="actions save-bar">
         <button type="button" id="cancel-edit" class="secondary" hidden>취소</button>
         <button type="submit" class="primary">저장</button>
       </div>
@@ -77,10 +92,10 @@
 </main>
 
 <nav>
-  <button type="button" data-view="entry">입력</button>
-  <button type="button" data-view="list">기록</button>
-  <button type="button" data-view="stats">분석</button>
-  <button type="button" data-view="settings">설정</button>
+  <button type="button" data-view="entry"><span aria-hidden="true">✏️</span>입력</button>
+  <button type="button" data-view="list"><span aria-hidden="true">📋</span>기록</button>
+  <button type="button" data-view="stats"><span aria-hidden="true">📈</span>분석</button>
+  <button type="button" data-view="settings"><span aria-hidden="true">⚙️</span>설정</button>
 </nav>
 <div id="toast" role="status"></div>
 <dialog id="confirm">
@@ -90,6 +105,6 @@
     <button type="button" class="danger" id="confirm-yes">삭제</button>
   </div>
 </dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
