@@ -1,9 +1,9 @@
-import * as db from './db.js?v=3';
-import { MIN_COUNT, mean, inRange, daily, byTimeOfDay, bySleep, byMood } from './analysis.js?v=3';
-import { chart } from './chart.js?v=3';
+import * as db from './db.js?v=5';
+import { MIN_COUNT, mean, inRange, daily, byTimeOfDay, bySleep, byMood } from './analysis.js?v=5';
+import { chart } from './chart.js?v=5';
 import {
-  DEFAULT_SYMPTOMS, SYMPTOM_GROUPS, MOODS, BODIES, MOOD_WORDS, wordFor, addNewDefaults, validate, makeBackup, parseBackup, newerOnly,
-} from './model.js?v=3';
+  DEFAULT_SYMPTOMS, SYMPTOMS_VERSION, MOODS, BODIES, MOOD_WORDS, wordFor, addNewDefaults, groupSymptoms, validate, makeBackup, parseBackup, newerOnly,
+} from './model.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const FACES = ['😣', '🙁', '😐', '🙂', '😄'];
@@ -60,7 +60,7 @@ function buildScale(id, words) {
 
 function addBpRow(m = {}) {
   const field = (name, value) => el('input', {
-    type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 3, value: value ?? '', ariaLabel: name,
+    type: 'text', inputMode: 'numeric', autocomplete: 'off', maxLength: 3, placeholder: '-', value: value ?? '', ariaLabel: name,
   });
   const row = el('div', { className: 'bp-row' }, field('수축기', m.sys), field('이완기', m.dia), field('맥박', m.pulse));
   // 숫자를 다 치면 다음 칸으로 넘어간다. 1이나 2로 시작하면 세 자리로 본다.
@@ -80,15 +80,33 @@ function chips(names, selected) {
 
 function renderSymptomChips(selected) {
   const names = [...new Set([...symptoms, ...selected])];
-  const groups = SYMPTOM_GROUPS.map(([title, list]) => [title, list.filter((s) => names.includes(s))]);
-  groups.push(['직접 추가', names.filter((s) => !DEFAULT_SYMPTOMS.includes(s))]);
-  $('symptoms').replaceChildren(...groups.filter(([, list]) => list.length).map(([title, list]) => el('div', { role: 'group', ariaLabel: title },
-    el('p', { className: 'sub', textContent: title }), el('div', { className: 'chips' }, ...chips(list, selected)))));
+  $('symptoms').replaceChildren(...groupSymptoms(names).map(([title, list]) => el('div', { role: 'group', ariaLabel: title },
+    el('h3', { textContent: title }), el('div', { className: 'chips' }, ...chips(list, selected)))));
   showSymptomSummary();
 }
 
 function showSymptomSummary() {
-  $('symptom-summary').textContent = checkedValues('symptoms').join(', ') || '불편한 곳이 있나요? 증상 고르기';
+  const chosen = checkedValues('symptoms');
+  $('symptom-summary').textContent = chosen.join(', ') || '없음';
+  $('symptom-count').textContent = chosen.length ? `증상 ${chosen.length}개` : '증상';
+}
+
+function filterSymptoms() {
+  const word = $('symptom-search').value.replace(/\s/g, '');
+  for (const group of $('symptoms').children) {
+    const inTitle = group.ariaLabel.includes(word);
+    const labels = [...group.querySelectorAll('label')];
+    labels.forEach((l) => { l.hidden = !inTitle && !l.textContent.replace(/\s/g, '').includes(word); });
+    group.hidden = labels.every((l) => l.hidden);
+  }
+  $('symptom-none').hidden = [...$('symptoms').children].some((g) => !g.hidden);
+}
+
+function openSymptoms() {
+  $('symptom-search').value = '';
+  filterSymptoms();
+  $('symptom-sheet').showModal();
+  $('symptoms').parentElement.scrollTop = 0;
 }
 
 function showTime() {
@@ -119,7 +137,6 @@ function fillForm(r) {
   $('bp-rows').replaceChildren();
   (r?.bp.length ? r.bp : [{}]).forEach(addBpRow);
   renderSymptomChips(r?.symptoms ?? []);
-  $('symptom-box').open = Boolean(r?.symptoms.length);
   $('sleep').value = r?.sleep ?? '';
   $('memo').value = r?.memo ?? '';
 }
@@ -194,19 +211,21 @@ function renderList() {
   }
   const nodes = [];
   let day = '';
+  let group;
   for (const r of sorted) {
     if (r.at.slice(0, 10) !== day) {
       day = r.at.slice(0, 10);
       const [y, m, d] = day.split('-').map(Number);
       const text = new Date(y, m - 1, d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
-      nodes.push(el('h2', { textContent: text }));
+      group = el('div', { className: 'group' });
+      nodes.push(el('h2', { textContent: text }), group);
     }
     const edit = el('button', { type: 'button', className: 'record' }, el('time', { textContent: r.at.slice(11) }));
     for (const text of [summary(r), (r.moodWords ?? []).join(', '), r.symptoms.join(', '), r.memo]) if (text) edit.append(el('span', { textContent: text }));
     edit.addEventListener('click', () => { fillForm(r); show('entry'); });
     const del = el('button', { type: 'button', className: 'delete', textContent: '삭제', ariaLabel: `${r.at.replace('T', ' ')} 기록 삭제` });
     del.addEventListener('click', () => { deleteId = r.id; $('confirm').showModal(); });
-    nodes.push(el('div', { className: 'card' }, edit, del));
+    group.append(el('div', { className: 'card' }, edit, del));
   }
   $('list').replaceChildren(...nodes);
 }
@@ -292,7 +311,7 @@ function renderStats() {
       el('p', { className: 'muted', textContent: `${MIN_COUNT}개보다 적으면 비교하지 않습니다. 함께 나타난 경향일 뿐, 수면이나 기분이 혈압을 바꿨다는 뜻은 아닙니다.` }));
   }
   const cell = (v, f) => (v === null ? '-' : f(v));
-  nodes.push(el('details', {}, el('summary', { textContent: '날짜별 값을 표로 보기' }), table(['날짜', '혈압', '기분', '수면'],
+  nodes.push(el('details', { className: 'group' }, el('summary', {}, el('span', { textContent: '날짜별 값을 표로 보기' })), table(['날짜', '혈압', '기분', '수면'],
     rows.filter((d) => d.sys !== null || d.mood !== null || d.sleep !== null).reverse()
       .map((d) => [d.day.slice(5).replace('-', '/'), d.sys === null ? '-' : `${whole(d.sys)}/${whole(d.dia)}`, cell(d.mood, (v) => wordFor(MOODS, v)), cell(d.sleep, tenth)]))));
   $('stats').replaceChildren(...nodes);
@@ -300,10 +319,18 @@ function renderStats() {
 
 // ---- 설정 ----
 async function renderSettings() {
-  $('symptom-list').replaceChildren(...symptoms.map((name) => {
+  const row = (name) => {
     const remove = el('button', { type: 'button', className: 'link', textContent: '빼기', ariaLabel: `${name} 빼기` });
     remove.addEventListener('click', () => saveSymptoms(symptoms.filter((s) => s !== name)));
     return el('li', {}, el('span', { textContent: name }), remove);
+  };
+  const opened = [...$('symptom-list').querySelectorAll('details[open]')].map((d) => d.dataset.title);
+  $('symptom-list').replaceChildren(...groupSymptoms(symptoms).map(([title, list]) => {
+    const node = el('details', { open: opened.includes(title) },
+      el('summary', {}, el('span', { textContent: title }), el('span', { className: 'value', textContent: String(list.length) })),
+      el('ul', {}, ...list.map(row)));
+    node.dataset.title = title;
+    return node;
   }));
   const last = await db.getSetting('lastBackup');
   $('backup-status').textContent = `기록 ${records.length}개 · ${last
@@ -360,6 +387,10 @@ buildScale('mood', MOODS);
 buildScale('body', BODIES);
 $('at').addEventListener('input', showTime);
 $('symptoms').addEventListener('change', showSymptomSummary);
+$('symptom-open').addEventListener('click', openSymptoms);
+$('symptom-done').addEventListener('click', () => $('symptom-sheet').close());
+$('symptom-sheet').addEventListener('click', (event) => { if (event.target === $('symptom-sheet')) $('symptom-sheet').close(); });
+$('symptom-search').addEventListener('input', filterSymptoms);
 document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => stepSleep(Number(b.dataset.step))));
 $('entry').addEventListener('submit', save);
 $('bp-add').addEventListener('click', () => addBpRow());
@@ -387,8 +418,9 @@ document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click
 try {
   records = await db.allRecords();
   const saved = await db.getSetting('symptoms');
-  if (saved && !(await db.getSetting('symptomsVersion'))) await db.setSetting('symptoms', addNewDefaults(saved));
-  await db.setSetting('symptomsVersion', 2);
+  const version = (await db.getSetting('symptomsVersion')) ?? 1;
+  if (saved && version < SYMPTOMS_VERSION) await db.setSetting('symptoms', addNewDefaults(saved, version));
+  await db.setSetting('symptomsVersion', SYMPTOMS_VERSION);
   symptoms = (await db.getSetting('symptoms')) ?? DEFAULT_SYMPTOMS;
 } catch (e) {
   toast(`저장소를 열지 못했습니다. (${e?.message ?? e})`);
