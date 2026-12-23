@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141917" media="(prefers-color-scheme: dark)">
+<title>기분 기록</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="view-entry">
+    <h1 id="entry-title">지금 기록하기</h1>
+    <form id="entry" novalidate>
+      <label class="field">기록 시각
+        <input type="datetime-local" id="at" required>
+      </label>
+      <fieldset><legend>기분</legend><div class="scale" id="mood"></div></fieldset>
+      <fieldset><legend>몸 상태</legend><div class="scale" id="body"></div></fieldset>
+      <fieldset>
+        <legend>혈압</legend>
+        <div class="bp-head"><span>수축기</span><span>이완기</span><span>맥박</span></div>
+        <div id="bp-rows"></div>
+        <button type="button" class="link" id="bp-add">측정값 추가</button>
+      </fieldset>
+      <fieldset><legend>증상</legend><div class="chips" id="symptoms"></div></fieldset>
+      <label class="field">수면 시간 (하루 한 번)
+        <input id="sleep" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 7.5">
+      </label>
+      <label class="field">메모
+        <textarea id="memo" rows="3" maxlength="2000"></textarea>
+      </label>
+      <p id="entry-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cancel-edit" class="secondary" hidden>취소</button>
+        <button type="submit" class="primary">저장</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="view-list" hidden>
+    <h1>지난 기록</h1>
+    <div id="list"></div>
+  </section>
+
+  <section id="view-stats" hidden>
+    <h1>분석</h1>
+    <div class="range" id="range" role="group" aria-label="기간">
+      <button type="button" data-days="7">7일</button>
+      <button type="button" data-days="30">30일</button>
+      <button type="button" data-days="90">90일</button>
+    </div>
+    <div id="stats"></div>
+  </section>
+
+  <section id="view-settings" hidden>
+    <h1>설정</h1>
+    <h2>백업</h2>
+    <p>기록은 이 휴대폰에만 있습니다. 휴대폰을 잃어버리거나 브라우저 데이터를 지우면 백업 파일로만 되살릴 수 있습니다.</p>
+    <p id="backup-status" class="muted"></p>
+    <button type="button" id="export" class="primary wide">백업 파일 내보내기</button>
+    <button type="button" id="import" class="secondary wide">백업 파일 가져오기</button>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+    <h2>증상 목록</h2>
+    <ul id="symptom-list"></ul>
+    <form id="symptom-form" class="inline">
+      <input id="symptom-new" maxlength="20" aria-label="새 증상" placeholder="새 증상">
+      <button class="secondary">추가</button>
+    </form>
+    <p class="muted">목록에서 빼도 이미 저장한 기록의 증상은 남습니다.</p>
+  </section>
+</main>
+
+<nav>
+  <button type="button" data-view="entry">입력</button>
+  <button type="button" data-view="list">기록</button>
+  <button type="button" data-view="stats">분석</button>
+  <button type="button" data-view="settings">설정</button>
+</nav>
+<div id="toast" role="status"></div>
+<dialog id="confirm">
+  <p>이 기록을 삭제할까요? 되돌릴 수 없습니다.</p>
+  <div class="actions">
+    <button type="button" class="secondary" id="confirm-no">취소</button>
+    <button type="button" class="danger" id="confirm-yes">삭제</button>
+  </div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
